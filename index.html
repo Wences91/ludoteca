@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Mi ludoteca</title>
+<meta name="description" content="Catálogo personal de videojuegos físicos.">
+<meta name="theme-color" content="#050505">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ludoteca">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=IBM+Plex+Mono:wght@400;500;600&family=Michroma&display=swap" rel="stylesheet">
+<style>
+/* APOGEO, tema Noche, con estructura de app: barra inferior, botón central de cámara y hojas que suben desde abajo. */
+:root{
+  --fondo:#050505; --tinta:#f2f2ec; --tinta-tenue:#8d8d86; --acento:#c8ff00; --linea:#2a2c30; --negro:#050505;
+  --superficie:#111214; --superficie-alta:#1d1f22; --separador:#2a2c30;
+  --positivo:#1de9b6; --negativo:#ff4d6d; --info:#7b96ff; --aviso:#ff6a1a; --rosa:#ff2d78;
+  --pista:#3a3d42; --pista-valor:#c9c9c2;
+  --font-display:"Big Shoulders Display","Arial Narrow",sans-serif;
+  --font-hud:Michroma,"Segoe UI",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --tab:64px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:var(--fondo);color:var(--tinta);font-family:var(--font-mono);font-size:15px;line-height:22px;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+input,textarea{-webkit-user-select:text;user-select:text}
+[hidden]{display:none !important}
+a{color:var(--info)}
+button,input,select,textarea{font:inherit;color:inherit;border-radius:0}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acento);outline-offset:3px}
+p{margin:0}
+
+.ap-icono{width:20px;height:20px;flex:none;fill:currentColor}
+.ap-etiqueta{font-family:var(--font-hud);font-size:10px;line-height:16px;letter-spacing:.22em;text-transform:uppercase;color:var(--tinta-tenue)}
+.ap-dato{font-size:12px;line-height:16px;letter-spacing:.06em;color:var(--tinta-tenue);font-variant-numeric:tabular-nums}
+.ap-rotulo{margin:0;font-family:var(--font-display);font-weight:800;font-size:56px;line-height:50px;letter-spacing:.02em;text-transform:uppercase;color:var(--acento)}
+.tenue{color:var(--tinta-tenue)}
+
+/* estructura */
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+.vista{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(var(--sat) + 14px) 16px calc(var(--tab) + var(--sab) + 40px);display:flex;flex-direction:column;gap:14px}
+.vista > *{flex:none}
+.cabeza{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.cabeza .lado{display:flex;flex-direction:column;gap:6px;min-width:0}
+.marca{display:inline-flex;align-items:center;gap:8px}
+.marca::before{content:"";width:6px;height:6px;background:var(--acento);flex:none}
+.marca.off::before{background:var(--negativo)}
+.redondo{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid var(--separador);background:var(--superficie);font-size:20px;line-height:1}
+.redondo:active,.ap-boton:active,.tile:active,.tabbar button:active{transform:scale(.96)}
+.girando{animation:giro 1s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
+
+.pegado{position:sticky;top:calc(var(--sat) * -1 - 14px);z-index:2;background:var(--fondo);margin:0 -16px;padding:calc(var(--sat) + 10px) 16px 8px;display:flex;flex-direction:column;gap:8px}
+input[type=text],input[type=search],input[type=number],input[type=url],input[type=password],select,textarea{width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--separador);background:var(--superficie);color:var(--tinta);font-size:16px;line-height:22px;-webkit-appearance:none;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--tinta-tenue) 50%),linear-gradient(135deg,var(--tinta-tenue) 50%,transparent 50%);background-position:calc(100% - 16px) 20px,calc(100% - 11px) 20px;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+textarea{min-height:66px;resize:none}
+label,.lab{display:block;font-family:var(--font-hud);font-size:9px;line-height:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--tinta-tenue);margin-bottom:6px}
+label.dud::after{content:" ▲";color:var(--aviso)}
+label.web::after{content:" ■";color:var(--positivo)}
+.leyenda b{font-weight:400} .leyenda .w{color:var(--positivo)} .leyenda .d{color:var(--aviso)}
+
+.platbar{display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none}
+.platbar::-webkit-scrollbar{display:none}
+.platbar button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--separador);background:var(--superficie);font-size:12px;font-weight:600;letter-spacing:.08em}
+.platbar button .n{color:var(--tinta-tenue);font-weight:400}
+.platbar button[aria-pressed="true"]{background:var(--acento);border-color:var(--acento);color:var(--negro)}
+.platbar button[aria-pressed="true"] .plat,.platbar button[aria-pressed="true"] .n{color:var(--negro)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end}
+.row2 > *,.row3 > *{min-width:0}
+.resumen{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.resumen b{font-family:var(--font-display);font-weight:800;font-size:40px;line-height:36px}
+
+/* portadas */
+.cover{position:relative;aspect-ratio:3 / 4;background:var(--superficie);overflow:hidden;display:block}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cover .ph{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;padding:10px 10px 30px;border:1px solid var(--separador);overflow:hidden}
+.cover .ph .ap-icono{width:28px;height:28px}
+.cover .ph b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;hyphens:auto;font-family:var(--font-display);font-weight:800;font-size:18px;line-height:19px;letter-spacing:.02em;text-transform:uppercase;overflow-wrap:anywhere}
+.plat{display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:14px;font-weight:600;letter-spacing:.08em}
+.plat .ap-icono{width:16px;height:16px}
+.m-n{color:var(--rosa)} .m-s{color:var(--info)} .m-m{color:var(--positivo)} .m-g{color:var(--aviso)} .m-o{color:var(--tinta-tenue)}
+.cover .plat{position:absolute;left:0;bottom:0;background:var(--negro);padding:4px 7px}
+.cover .sello{position:absolute;right:0;top:0;background:var(--acento);color:var(--negro);font-size:10px;line-height:12px;font-weight:600;letter-spacing:.1em;padding:3px 6px}
+.estante{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px}
+@media (min-width:560px){.estante{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+.tile{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:6px;min-width:0;transition:transform .12s}
+.tile .t{font-size:12px;line-height:16px;font-weight:600;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tile.nuevo .cover{outline:2px solid var(--acento);outline-offset:2px}
+.hueso{background:linear-gradient(100deg,var(--superficie) 30%,var(--superficie-alta) 50%,var(--superficie) 70%);background-size:300% 100%;animation:hueso 1.2s linear infinite;aspect-ratio:3 / 4}
+@keyframes hueso{to{background-position:-150% 0}}
+
+/* barra inferior */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;height:calc(var(--tab) + var(--sab));padding-bottom:var(--sab);display:grid;grid-template-columns:1fr 92px 1fr;background:var(--superficie);border-top:1px solid var(--linea)}
+.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--tinta-tenue);font-family:var(--font-hud);font-size:8px;letter-spacing:.2em;text-transform:uppercase;transition:transform .12s}
+.tabbar button .ap-icono{width:22px;height:22px}
+.tabbar button[aria-current="page"]{color:var(--acento)}
+.tabbar .fab{position:relative;top:-20px;width:72px;height:72px;justify-self:center;background:var(--acento);color:var(--negro);border:4px solid var(--fondo)}
+.tabbar .fab .ap-icono{width:30px;height:30px}
+.pildora{position:fixed;left:16px;right:16px;bottom:calc(var(--tab) + var(--sab) + 22px);z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:0 14px;background:var(--aviso);color:var(--negro);border:0;font-weight:600;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+
+/* botones y paneles */
+.ap-boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border:1px solid var(--tinta);background:transparent;color:var(--tinta);font-size:13px;line-height:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;transition:transform .12s}
+.ap-boton.is-principal{background:var(--acento);border-color:var(--acento);color:var(--negro)}
+.ap-boton.is-tenue{border-color:var(--separador);color:var(--tinta-tenue)}
+.ap-boton.is-chico{min-height:38px;font-size:12px;padding:0 12px}
+.ap-boton:disabled{background:transparent;border-color:var(--linea);color:var(--tinta-tenue)}
+.ap-boton.ancho{width:100%}
+.ap-ficha{display:flex;flex-direction:column;background:var(--superficie)}
+.ap-cabeza{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 12px;background:var(--acento);color:var(--negro);font-size:15px;line-height:18px;font-weight:600}
+.ap-cabeza::before{content:"";width:3px;height:16px;background:currentColor;flex:none}
+.ap-cabeza > span:first-of-type{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-cabeza .valor{font-size:12px;font-weight:500;letter-spacing:.06em;flex:none}
+.ap-ficha.is-alerta > .ap-cabeza{background:var(--aviso)}
+.ap-ficha.is-peligro > .ap-cabeza{background:var(--negativo)}
+.ap-ficha.is-neutro > .ap-cabeza{background:var(--superficie-alta);color:var(--tinta)}
+.ap-bloque{padding:16px;border-bottom:1px solid var(--separador);display:flex;flex-direction:column;gap:12px}
+.ap-bloque:last-child{border-bottom:0}
+.ap-titulo{margin:0;font-family:var(--font-display);font-weight:800;font-size:30px;line-height:30px;letter-spacing:.03em;text-transform:uppercase;overflow-wrap:anywhere}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--tinta)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{margin:0;padding:13px 6px;text-align:center;font-family:var(--font-mono);font-size:13px;line-height:16px;letter-spacing:.08em;font-weight:600;color:var(--tinta-tenue)}
+.seg input:checked + label{background:var(--tinta);color:var(--negro)}
+.seg input:checked + label.s-ok{background:var(--acento)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;border:1px solid var(--separador);background:var(--fondo);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.chip.on{border-color:var(--positivo);color:var(--positivo)} .chip.no{color:var(--tinta-tenue)}
+.chips select{width:auto;min-height:34px;padding:2px 28px 2px 8px;background-position:calc(100% - 14px) 14px,calc(100% - 9px) 14px}
+.linea{min-height:20px;font-size:13px;line-height:18px;color:var(--tinta-tenue)}
+.dots::after{content:"";animation:dots 1.4s steps(4,end) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.ap-stat + .ap-stat{margin-top:12px}
+.ap-stat-nombre{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.ap-stat-pista{position:relative;height:4px;margin-top:6px;background:var(--pista)}
+.ap-stat-pista > i{position:absolute;left:0;top:0;bottom:0;background:var(--pista-valor);transition:width .5s}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px}
+dt{color:var(--tinta-tenue)} dd{margin:0;overflow-wrap:anywhere}
+
+/* hojas inferiores */
+.velo{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s}
+.velo.abierta{opacity:1;pointer-events:auto}
+.hoja{position:fixed;left:0;right:0;bottom:0;z-index:9;max-height:calc(100% - var(--sat) - 16px);display:flex;flex-direction:column;background:var(--superficie);border-top:2px solid var(--acento);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.hoja.abierta{transform:translateY(0)}
+.hoja.alta{height:calc(100% - var(--sat) - 16px)}
+.hoja .asa{flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;touch-action:none;border-bottom:1px solid var(--separador)}
+.hoja .asa::before{content:"";position:absolute;top:5px;left:50%;width:40px;height:3px;margin-left:-20px;background:var(--pista)}
+.hoja .asa .ap-etiqueta{flex:1;color:var(--tinta)}
+.hoja .cuerpo{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--sab) + 12px)}
+.hoja .pie{flex:none;display:flex;gap:8px;padding:10px 16px calc(var(--sab) + 10px);background:var(--superficie-alta)}
+.hoja .pie .is-principal{flex:1}
+.acciones{display:flex;flex-direction:column;gap:8px;padding:16px 16px calc(var(--sab) + 16px)}
+.acciones .ap-boton{justify-content:flex-start;min-height:58px;font-size:14px}
+.acciones .ap-boton .ap-icono{width:24px;height:24px}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:0}
+.carrusel{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.carrusel::-webkit-scrollbar{display:none}
+.pagina{flex:0 0 100%;min-width:0;scroll-snap-align:center;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
+.pagina .ap-bloque:last-of-type{border-bottom:0}
+.pagina .pie{position:sticky;bottom:0;margin-top:auto}
+.prev{display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:end}
+.prev .op{display:flex;flex-direction:column;gap:8px;min-width:0}
+.detalle-top{display:grid;grid-template-columns:42% 1fr;gap:14px;align-items:end}
+
+/* escáner y avisos */
+.escaner{position:fixed;inset:0;z-index:12;background:var(--fondo);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px}
+.escaner .marco{position:relative;width:min(70vw,300px);aspect-ratio:3 / 4;border:1px solid var(--acento);overflow:hidden;background:var(--superficie)}
+.escaner .marco img{width:100%;height:100%;object-fit:cover;opacity:.75}
+.escaner .marco::after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--acento);box-shadow:0 0 10px rgba(200,255,0,.5);animation:barrido 1.6s ease-in-out infinite alternate}
+@keyframes barrido{from{top:0}to{top:calc(100% - 3px)}}
+.tostadas{position:fixed;left:16px;right:16px;top:calc(var(--sat) + 12px);z-index:20;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.tostada{background:var(--acento);color:var(--negro);padding:12px 14px;font-size:13px;line-height:18px;font-weight:600;animation:entra .25s}
+.tostada.mal{background:var(--negativo)} .tostada.ojo{background:var(--aviso)}
+@keyframes entra{from{transform:translateY(-20px);opacity:0}}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.01s !important;transition-duration:.01s !important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section class="vista" id="v-coleccion">
+    <div class="pegado">
+      <div class="cabeza">
+        <div class="lado">
+          <span class="ap-etiqueta marca" id="hud">Ludoteca</span>
+          <h1 class="ap-rotulo">Colección</h1>
+        </div>
+        <button class="redondo" id="btnRecargar" type="button" aria-label="Actualizar la colección">↻</button>
+      </div>
+      <input type="search" id="q" placeholder="¿Lo tengo? Título, saga, estudio…" autocomplete="off" enterkeyhint="search" aria-label="Buscar en la colección">
+      <div class="platbar" id="platbar" role="group" aria-label="Filtrar por plataforma"></div>
+    </div>
+    <div class="row2">
+      <select id="fGen" aria-label="Filtrar por género"><option value="">Todos los géneros</option></select>
+      <select id="fSaga" aria-label="Filtrar por saga"><option value="">Todas las sagas</option></select>
+    </div>
+    <div class="resumen" id="resumen"></div>
+    <div id="notaCol"></div>
+    <div class="estante" id="estante"></div>
+  </section>
+
+  <section class="vista" id="v-ajustes" hidden>
+    <div class="cabeza"><div class="lado"><span class="ap-etiqueta marca">Conexión y sincronización</span><h1 class="ap-rotulo">Ajustes</h1></div></div>
+    <div class="ap-ficha">
+      <div class="ap-cabeza"><span>Servidor</span><span class="valor" id="cfgEstado">SIN CONECTAR</span></div>
+      <form class="ap-bloque" id="cfgForm">
+        <p class="tenue" id="cfgAyuda" style="font-size:13px;line-height:19px">Pega la dirección de tu aplicación web de Apps Script y la contraseña que pusiste en APP_TOKEN. Se guardan solo en este teléfono.</p>
+        <div><label for="cfgUrl">Dirección del servidor</label><input type="url" id="cfgUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false" required></div>
+        <div><label for="cfgToken">Contraseña</label><input type="password" id="cfgToken" autocomplete="off" required></div>
+        <button class="ap-boton is-principal ancho" type="submit">Conectar</button>
+        <div class="chips" id="cfgChips"></div>
+      </form>
+    </div>
+    <div class="ap-ficha is-neutro" id="syncFicha" hidden>
+      <div class="ap-cabeza"><span>Notion</span><span class="valor" id="syncValor"></span></div>
+      <div class="ap-bloque"><p id="syncTexto"></p><button class="ap-boton ancho" id="syncBtn" type="button">Pasar pendientes a Notion</button></div>
+    </div>
+    <div class="ap-ficha is-neutro">
+      <div class="ap-cabeza"><span>Tus datos</span></div>
+      <div class="ap-bloque">
+        <a class="ap-boton is-tenue ancho" id="lnkHoja" target="_blank" rel="noopener" hidden>Abrir la hoja de Google</a>
+        <a class="ap-boton is-tenue ancho" id="lnkNotion" target="_blank" rel="noopener" hidden>Abrir la base de Notion</a>
+        <p class="ap-dato" id="version">LUDOTECA 2.0</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<button class="pildora" id="pildora" type="button" hidden></button>
+<nav class="tabbar" aria-label="Secciones">
+  <button type="button" id="tab-coleccion" data-v="coleccion"><svg class="ap-icono" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h7v7H2z M11 2h7v7h-7z M2 11h7v7H2z M11 11h7v7h-7z"/></svg>Colección</button>
+  <button type="button" class="fab" id="fab" aria-label="Añadir un juego"><svg class="ap-icono" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M1 5h4l1-2h8l1 2h4v12H1z M7 8v6h6V8z"/></svg></button>
+  <button type="button" id="tab-ajustes" data-v="ajustes"><svg class="ap-icono" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h9v2H2z M13 2h2v6h-2z M17 4h1v2h-1z M2 14h3v2H2z M7 12h2v6H7z M11 14h7v2h-7z"/></svg>Ajustes</button>
+</nav>
+
+<div class="velo" id="velo"></div>
+<div class="hoja" id="h-accion" role="dialog" aria-modal="true" aria-label="Añadir un juego">
+  <div class="asa"><span class="ap-etiqueta">Añadir un juego</span><button class="redondo" type="button" data-cerrar aria-label="Cerrar">×</button></div>
+  <div class="acciones">
+    <span class="ap-boton is-principal filebtn"><svg class="ap-icono" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M1 5h4l1-2h8l1 2h4v12H1z M7 8v6h6V8z"/></svg>Hacer foto<input id="camInput" type="file" accept="image/*" capture="environment" aria-label="Hacer foto con la cámara"></span>
+    <span class="ap-boton filebtn"><svg class="ap-icono" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M2 3h16v14H2z M4 5v8l4-4 3 3 2-2 3 3V5z"/></svg>Elegir de la galería<input id="libInput" type="file" accept="image/*" multiple aria-label="Elegir fotos de la galería"></span>
+    <form id="manualForm" style="display:flex;gap:8px">
+      <input type="text" id="manualText" placeholder="O escribe: Wario Land 3 GBC" autocomplete="off" enterkeyhint="search" aria-label="Título y plataforma">
+      <button class="ap-boton" type="submit">Buscar</button>
+    </form>
+  </div>
+</div>
+<div class="hoja alta" id="h-revision" role="dialog" aria-modal="true" aria-label="Revisar juegos">
+  <div class="asa"><span class="ap-etiqueta" id="revTitulo">Revisión</span><button class="redondo" type="button" data-cerrar aria-label="Minimizar">×</button></div>
+  <div class="carrusel" id="carrusel"></div>
+</div>
+<div class="hoja alta" id="h-detalle" role="dialog" aria-modal="true" aria-label="Ficha del juego">
+  <div class="asa"><span class="ap-etiqueta" id="detTitulo">Ficha</span><button class="redondo" type="button" data-cerrar aria-label="Cerrar">×</button></div>
+  <div class="cuerpo" id="detCuerpo"></div>
+</div>
+<div class="escaner" id="escaner" hidden><div class="marco"><img id="escImg" alt=""></div><p class="ap-etiqueta dots" id="escTexto" style="color:var(--tinta)">Identificando</p></div>
+<div class="tostadas" id="tostadas" aria-live="polite"></div>
+
+<script>
+"use strict";
+var VERSION = "2.0";
+var PLAT = {
+  "Game Boy":["GB","hv","n"],"Game Boy Color":["GBC","hv","n"],"Game Boy Advance":["GBA","hh","n"],"Nintendo DS":["NDS","cl","n"],"Nintendo 3DS":["3DS","cl","n"],
+  "NES":["NES","ct","n"],"Super Nintendo":["SNES","ct","n"],"Nintendo 64":["N64","ct","n"],"GameCube":["NGC","ds","n"],"Wii":["WII","ds","n"],"Wii U":["WIIU","ds","n"],
+  "Nintendo Switch":["NSW","hh","n"],"Nintendo Switch 2":["NS2","hh","n"],
+  "PlayStation":["PS1","ds","s"],"PlayStation 2":["PS2","ds","s"],"PlayStation 3":["PS3","ds","s"],"PlayStation 4":["PS4","ds","s"],"PlayStation 5":["PS5","ds","s"],"PSP":["PSP","hh","s"],"PS Vita":["PSV","hh","s"],
+  "Xbox":["XBOX","ds","m"],"Xbox 360":["X360","ds","m"],"Xbox One":["XONE","ds","m"],"Xbox Series":["XSX","ds","m"],
+  "Master System":["SMS","ct","g"],"Mega Drive":["MD","ct","g"],"Game Gear":["GG","hh","g"],"Saturn":["SAT","ds","g"],"Dreamcast":["DC","ds","g"],
+  "PC":["PC","pc","o"],"Otra":["OTRA","ct","o"]
+};
+var PLATFORMS = Object.keys(PLAT);
+var ICONS = {
+  hv:"M5 1h10v18H5z M7 3v6h6V3z M7 12h2v2H7z M11 14h2v2h-2z",
+  hh:"M1 5h18v10H1z M6 7v6h8V7z M3 9h2v2H3z M15 9h2v2h-2z",
+  cl:"M4 1h12v8H4z M6 3v4h8V3z M4 11h12v8H4z M6 13v4h5v-4z M13 14h1v2h-1z",
+  ct:"M3 2h14v16h-3v-2H6v2H3z M6 5v5h8V5z",
+  ds:"M7 2h6l5 5v6l-5 5H7l-5-5V7z M8 8v4h4V8z",
+  pc:"M2 3h16v11H2z M4 5v7h12V5z M7 16h6v2H7z"
+};
+var REGIONS = ["PAL","NTSC-U","NTSC-J","Otra"];
+var GENRES = ["Acción","Aventura","Plataformas","RPG","JRPG","Estrategia","Puzle","Deportes","Carreras","Lucha","Disparos","Sigilo","Terror","Simulación","Música","Party","Aventura gráfica","Beat-em-up","Shoot-em-up","Metroidvania","Mundo abierto","Novela visual","Educativo","Recopilatorio","Otro"];
+
+var state = { cfg: null, rows: [], loaded: false, loading: false, online: false, srv: null, fPlat: "", drafts: [], seq: 0, busy: false, nuevo: "" };
+
+/* ---------- utilidades ---------- */
+function $(s){ return document.querySelector(s); }
+function h(tag, attrs){
+  var e = document.createElement(tag), k, v, i, kid;
+  attrs = attrs || {};
+  for (k in attrs){
+    v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.slice(0,2) === "on") e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (i = 2; i < arguments.length; i++){
+    kid = arguments[i];
+    if (kid == null || kid === false) continue;
+    if (Array.isArray(kid)) kid.forEach(function(x){ if (x != null && x !== false) e.append(x.nodeType ? x : document.createTextNode(String(x))); });
+    else e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return e;
+}
+function icon(form){
+  var ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
+  s.setAttribute("viewBox", "0 0 20 20"); s.setAttribute("class", "ap-icono"); s.setAttribute("aria-hidden", "true");
+  p.setAttribute("d", ICONS[form] || ICONS.ct); p.setAttribute("fill-rule", "evenodd");
+  s.append(p); return s;
+}
+function platMeta(p){ return PLAT[p] || [str(p).slice(0,5).toUpperCase() || "?", "ct", "o"]; }
+function platBadge(p){ var m = platMeta(p); return h("span",{class:"plat m-" + m[2],title:p || "Sin plataforma"}, icon(m[1]), m[0]); }
+function norm(s){ return String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim(); }
+function str(v){ return v == null ? "" : String(v).trim(); }
+function num(v){ if (v == null || v === "") return null; var n = typeof v === "number" ? v : parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; }
+function fmt(n){ return n == null ? "" : String(n).replace(".", ","); }
+function httpsUrl(u){ u = str(u); return /^https:\/\//i.test(u) ? u : ""; }
+function splitList(s){ return str(s).split(/[,;·]/).map(str).filter(Boolean); }
+function guardarLocal(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function leerLocal(k){ try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+function tostada(texto, tipo, ms){
+  var t = h("div",{class:"tostada" + (tipo ? " " + tipo : ""),text:texto});
+  $("#tostadas").append(t); setTimeout(function(){ t.remove(); }, ms || 3500);
+}
+function coverEl(src, title, plataforma, estado){
+  var c = h("span",{class:"cover"}), m = platMeta(plataforma);
+  function ph(){ return h("span",{class:"ph"}, h("span",{class:"m-" + m[2]}, icon(m[1])), h("b",{text:title})); }
+  if (src){
+    var img = h("img",{src:src,alt:"Portada de " + title,loading:"lazy",referrerpolicy:"no-referrer"});
+    img.addEventListener("error", function(){ img.remove(); c.prepend(ph()); });
+    c.append(img);
+  } else c.append(ph());
+  c.append(platBadge(plataforma));
+  if (estado === "Precintado") c.append(h("span",{class:"sello",text:"PRECINTADO"}));
+  return c;
+}
+function panel(kind, title, code, body, actions){
+  return h("div",{class:"ap-ficha" + (kind ? " is-" + kind : "")},
+    h("div",{class:"ap-cabeza"}, h("span",{text:title}), code ? h("span",{class:"valor",text:code}) : null),
+    h("div",{class:"ap-bloque"}, body, actions || null));
+}
+
+/* ---------- servidor ---------- */
+async function api(accion, datos){
+  if (!state.cfg) throw { codigo: "sin_configurar", error: "Conecta primero con tu servidor en Ajustes." };
+  var r, j;
+  try {
+    r = await fetch(state.cfg.url, { method: "POST", redirect: "follow", body: JSON.stringify(Object.assign({ accion: accion, token: state.cfg.token }, datos || {})) });
+  } catch (e) { throw { codigo: "red", error: "Sin conexión con el servidor." }; }
+  try { j = await r.json(); } catch (e) { throw { codigo: "respuesta", error: "El servidor no respondió como se esperaba. Revisa la dirección en Ajustes." }; }
+  if (!j || !j.ok) throw (j || { codigo: "error", error: "Error desconocido." });
+  return j;
+}
+function msg(e){ return str(e && e.error) || "Algo falló."; }
+
+/* ---------- hojas inferiores ---------- */
+var abierta = null;
+function abrirHoja(id){
+  if (abierta && abierta !== id) cerrarHoja(true);
+  abierta = id; $("#" + id).classList.add("abierta"); $("#velo").classList.add("abierta");
+  $("#" + id).style.transform = "";
+  actualizarPildora();
+}
+function cerrarHoja(silencio){
+  if (!abierta) return;
+  var el = $("#" + abierta); el.classList.remove("abierta"); el.style.transform = "";
+  abierta = null; if (!silencio) $("#velo").classList.remove("abierta");
+  actualizarPildora();
+}
+$("#velo").addEventListener("click", function(){ cerrarHoja(); });
+document.querySelectorAll("[data-cerrar]").forEach(function(b){ b.addEventListener("click", function(){ cerrarHoja(); }); });
+document.addEventListener("keydown", function(ev){ if (ev.key === "Escape") cerrarHoja(); });
+document.querySelectorAll(".hoja .asa").forEach(function(asa){ // arrastrar hacia abajo para cerrar
+  var y0 = null, hoja = asa.parentNode;
+  asa.addEventListener("touchstart", function(ev){ y0 = ev.touches[0].clientY; hoja.style.transition = "none"; }, { passive: true });
+  asa.addEventListener("touchmove", function(ev){ if (y0 == null) return; var d = Math.max(0, ev.touches[0].clientY - y0); hoja.style.transform = "translateY(" + d + "px)"; }, { passive: true });
+  asa.addEventListener("touchend", function(ev){
+    if (y0 == null) return;
+    var d = ev.changedTouches[0].clientY - y0; y0 = null; hoja.style.transition = "";
+    if (d > 110) cerrarHoja(); else hoja.style.transform = "";
+  });
+});
+function actualizarPildora(){
+  var p = $("#pildora"), n = state.drafts.length;
+  p.hidden = !n || abierta === "h-revision";
+  p.replaceChildren(h("span",{text: n === 1 ? "1 juego por revisar" : n + " juegos por revisar"}), h("span",{text:"ABRIR ▲"}));
+}
+$("#pildora").addEventListener("click", function(){ abrirHoja("h-revision"); });
+
+/* ---------- navegación ---------- */
+function verVista(v){
+  $("#v-coleccion").hidden = v !== "coleccion"; $("#v-ajustes").hidden = v !== "ajustes";
+  ["coleccion","ajustes"].forEach(function(x){ if (x === v) $("#tab-" + x).setAttribute("aria-current","page"); else $("#tab-" + x).removeAttribute("aria-current"); });
+  if (v === "ajustes") pintarAjustes();
+}
+$("#tab-coleccion").addEventListener("click", function(){ verVista("coleccion"); });
+$("#tab-ajustes").addEventListener("click", function(){ verVista("ajustes"); });
+$("#fab").addEventListener("click", function(){
+  if (!state.cfg){ verVista("ajustes"); tostada("Conecta primero con tu servidor.", "ojo"); return; }
+  abrirHoja("h-accion");
+});
+
+/* ---------- colección ---------- */
+async function cargar(){
+  if (!state.cfg || state.loading) return;
+  state.loading = true; $("#btnRecargar").classList.add("girando"); pintarColeccion();
+  try {
+    var r = await api("listar");
+    state.rows = r.juegos || []; state.loaded = true; state.online = true;
+    guardarLocal("ludo.rows", state.rows);
+  } catch (e) {
+    state.online = false;
+    tostada(e.codigo === "red" ? "Sin conexión: ves la última copia guardada." : msg(e), e.codigo === "red" ? "ojo" : "mal", 5000);
+  }
+  state.loading = false; $("#btnRecargar").classList.remove("girando");
+  pintarColeccion();
+}
+$("#btnRecargar").addEventListener("click", cargar);
+function duplicados(title){
+  var t = norm(title); if (!t) return [];
+  return state.rows.filter(function(r){ var x = norm(r.titulo); return x === t || (t.length >= 5 && x.length >= 5 && (x.indexOf(t) >= 0 || t.indexOf(x) >= 0)); });
+}
+function llenarSelect(sel, first, counts){
+  var cur = sel.value;
+  sel.replaceChildren(h("option",{value:"",text:first}));
+  Object.keys(counts).sort(function(a,b){ return a.localeCompare(b,"es"); }).forEach(function(k){ sel.append(h("option",{value:k,text:k + " (" + counts[k] + ")"})); });
+  sel.value = counts[cur] ? cur : "";
+}
+function pintarColeccion(){
+  var rows = state.rows, sealed = rows.filter(function(r){ return r.estado === "Precintado"; }).length;
+  var hud = $("#hud"); hud.textContent = !state.cfg ? "Sin conectar" : state.online ? "En línea" : state.loaded ? "Copia local" : "Conectando";
+  hud.classList.toggle("off", !state.online);
+
+  var plats = {}, gens = {}, sagas = {};
+  rows.forEach(function(r){
+    if (r.plataforma) plats[r.plataforma] = (plats[r.plataforma] || 0) + 1;
+    splitList(r.generos).forEach(function(g){ gens[g] = (gens[g] || 0) + 1; });
+    if (r.saga) sagas[r.saga] = (sagas[r.saga] || 0) + 1;
+  });
+  if (!plats[state.fPlat]) state.fPlat = "";
+  var bar = $("#platbar"); bar.replaceChildren();
+  if (rows.length){
+    bar.append(h("button",{type:"button","aria-pressed":String(!state.fPlat),onclick:function(){ state.fPlat = ""; pintarColeccion(); }}, "TODAS ", h("span",{class:"n",text:String(rows.length)})));
+    PLATFORMS.concat(Object.keys(plats).filter(function(p){ return !PLAT[p]; })).forEach(function(p){
+      if (!plats[p]) return;
+      bar.append(h("button",{type:"button","aria-pressed":String(state.fPlat === p),"aria-label":p + ", " + plats[p],onclick:function(){ state.fPlat = state.fPlat === p ? "" : p; pintarColeccion(); }}, platBadge(p), h("span",{class:"n",text:String(plats[p])})));
+    });
+  }
+  llenarSelect($("#fGen"), "Todos los géneros", gens);
+  llenarSelect($("#fSaga"), "Todas las sagas", sagas);
+
+  var toks = norm($("#q").value).split(" ").filter(Boolean), fp = state.fPlat, fg = $("#fGen").value, fs = $("#fSaga").value;
+  var shown = rows.filter(function(r){
+    if (fp && r.plataforma !== fp) return false;
+    if (fg && splitList(r.generos).indexOf(fg) < 0) return false;
+    if (fs && r.saga !== fs) return false;
+    if (!toks.length) return true;
+    var hay = norm([r.titulo, r.plataforma, r.saga, r.desarrollador, r.editor, r.generos, r.edicion, r.anio].join(" "));
+    return toks.every(function(t){ return hay.indexOf(t) >= 0; });
+  }).sort(function(a,b){ return a.titulo.localeCompare(b.titulo,"es",{numeric:true}) || a.plataforma.localeCompare(b.plataforma,"es"); });
+
+  var sum = $("#resumen"); sum.replaceChildren();
+  if (state.loaded){
+    if (toks.length) sum.append(h("b",{text:String(shown.length)}), h("span",{class:"ap-dato",text: shown.length ? "YA EN TU COLECCIÓN" : "NO LO TIENES"}));
+    else if (fp || fg || fs) sum.append(h("b",{text:String(shown.length)}), h("span",{class:"ap-dato",text:"CON ESE FILTRO"}));
+    else sum.append(h("b",{text:String(rows.length)}), h("span",{class:"ap-dato",text:(rows.length === 1 ? "JUEGO" : "JUEGOS") + " · " + sealed + " PRECINTADOS"}));
+  }
+  var nota = $("#notaCol"); nota.replaceChildren();
+  if (!state.cfg) nota.append(panel("alerta","Falta conectar","",h("p",{text:"Abre Ajustes y pega la dirección de tu servidor y la contraseña."}), h("button",{class:"ap-boton is-principal ancho",type:"button",onclick:function(){ verVista("ajustes"); },text:"Ir a Ajustes"})));
+  else if (state.loaded && !rows.length) nota.append(panel("neutro","Colección vacía","0",h("p",{text:"Pulsa el botón de la cámara y fotografía tu primer juego."})));
+
+  var est = $("#estante"); est.replaceChildren();
+  if (state.cfg && !state.loaded && state.loading){ for (var i = 0; i < 9; i++) est.append(h("div",{class:"hueso"})); return; }
+  shown.forEach(function(r){
+    var sc = [];
+    if (r.mcPrensa) sc.push("MC " + r.mcPrensa);
+    else if (r.imdb) sc.push("IMDb " + r.imdb);
+    est.append(h("button",{class:"tile" + (r.id === state.nuevo ? " nuevo" : ""),type:"button",onclick:function(){ abrirDetalle(r); }},
+      coverEl(httpsUrl(r.portada), r.titulo, r.plataforma, r.estado),
+      h("span",{class:"t",text:r.titulo}),
+      h("span",{class:"ap-dato",text:[r.anio, sc.join(" · ")].filter(Boolean).join(" · ")})));
+  });
+}
+$("#q").addEventListener("input", pintarColeccion);
+$("#fGen").addEventListener("change", pintarColeccion);
+$("#fSaga").addEventListener("change", pintarColeccion);
+
+/* ---------- ficha de detalle ---------- */
+function stat(name, value, max){
+  var n = num(value); if (n == null) return null;
+  var bar = h("i",{}); bar.style.width = Math.max(0, Math.min(100, n / max * 100)) + "%";
+  return h("div",{class:"ap-stat"}, h("div",{class:"ap-stat-nombre"}, h("span",{text:name}), h("span",{text:fmt(n) + " / " + max})), h("div",{class:"ap-stat-pista"}, bar));
+}
+function abrirDetalle(r){
+  $("#detTitulo").textContent = (r.plataforma || "Sin plataforma") + (r.anio ? " · " + r.anio : "");
+  var stats = [stat("Metacritic prensa", r.mcPrensa, 100), stat("Metacritic usuarios", r.mcUsuarios, 10), stat("IMDb", r.imdb, 10)].filter(Boolean);
+  var dl = h("dl",{});
+  [["Saga", r.saga],["Géneros", splitList(r.generos).join(" · ")],["Edición", r.edicion],["Región", r.region],["Desarrollador", r.desarrollador],["Editor", r.editor],["Notas", r.notas],["Alta", r.fecha]].forEach(function(x){
+    if (x[1]) dl.append(h("dt",{text:x[0]}), h("dd",{text:x[1]}));
+  });
+  var links = [["Wikipedia", r.wikipedia],["Metacritic", r.metacritic],["IMDb", r.imdbUrl],["Notion", r.notion]].filter(function(x){ return httpsUrl(x[1]); })
+    .map(function(x){ return h("a",{class:"ap-boton is-chico is-tenue",href:httpsUrl(x[1]),target:"_blank",rel:"noopener",text:x[0]}); });
+  var rOk = h("input",{type:"radio",name:"det-estado",id:"det-ok",checked:r.estado === "Precintado"});
+  var rOp = h("input",{type:"radio",name:"det-estado",id:"det-op",checked:r.estado !== "Precintado"});
+  var coverBox = h("div",{}, coverEl(httpsUrl(r.portada), r.titulo, r.plataforma, r.estado));
+  async function cambiar(){
+    var nuevo = rOk.checked ? "Precintado" : "Desprecintado", antes = r.estado;
+    if (nuevo === antes) return;
+    r.estado = nuevo; coverBox.replaceChildren(coverEl(httpsUrl(r.portada), r.titulo, r.plataforma, r.estado)); pintarColeccion();
+    try { var res = await api("actualizar", { id: r.id, campos: { estado: nuevo } }); guardarLocal("ludo.rows", state.rows); (res.avisos || []).forEach(function(a){ tostada(a, "ojo", 5000); }); tostada("Marcado como " + nuevo.toLowerCase() + "."); }
+    catch (e) { r.estado = antes; rOk.checked = antes === "Precintado"; rOp.checked = !rOk.checked; coverBox.replaceChildren(coverEl(httpsUrl(r.portada), r.titulo, r.plataforma, r.estado)); pintarColeccion(); tostada(msg(e), "mal"); }
+  }
+  rOk.addEventListener("change", cambiar); rOp.addEventListener("change", cambiar);
+  $("#detCuerpo").replaceChildren(
+    h("div",{class:"ap-bloque"}, h("div",{class:"detalle-top"}, coverBox, h("div",{}, platBadge(r.plataforma), h("h2",{class:"ap-titulo",style:"margin-top:8px",text:r.titulo})))),
+    h("div",{class:"ap-bloque"}, h("div",{class:"seg"}, rOk, h("label",{for:"det-ok",class:"s-ok",text:"PRECINTADO"}), rOp, h("label",{for:"det-op",text:"DESPRECINTADO"}))),
+    h("div",{class:"ap-bloque"}, stats.length ? stats : h("p",{class:"tenue",text:"Sin notas registradas."})),
+    h("div",{class:"ap-bloque"}, dl, links.length ? h("div",{class:"chips"}, links) : null));
+  $("#detCuerpo").scrollTop = 0;
+  abrirHoja("h-detalle");
+}
+
+/* ---------- fotos ---------- */
+async function aLienzo(file, max){
+  var bmp = await createImageBitmap(file), k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  var c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return c;
+}
+function b64(canvas, q){ return canvas.toDataURL("image/jpeg", q || 0.85).split(",")[1]; }
+function recortar(canvas, box){
+  var W = canvas.width, H = canvas.height, x0 = 0, y0 = 0, x1 = 1, y1 = 1;
+  if (Array.isArray(box) && box.length === 4){
+    var b = box.map(num);
+    if (b.every(function(v){ return v != null; }) && b[2] > b[0] && b[3] > b[1] && (b[2] - b[0]) * (b[3] - b[1]) > 0.02){
+      var px = (b[2] - b[0]) * 0.04, py = (b[3] - b[1]) * 0.04;
+      x0 = Math.max(0, b[0] - px); y0 = Math.max(0, b[1] - py); x1 = Math.min(1, b[2] + px); y1 = Math.min(1, b[3] + py);
+    }
+  }
+  var sw = (x1 - x0) * W, sh = (y1 - y0) * H, k = Math.min(1, 640 / Math.max(sw, sh));
+  var c = document.createElement("canvas"); c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
+  c.getContext("2d").drawImage(canvas, x0 * W, y0 * H, sw, sh, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.82);
+}
+async function analizar(files, texto){
+  if (state.busy) return;
+  state.busy = true; cerrarHoja();
+  var esc = $("#escaner"), url = null;
+  try {
+    var juegos, lienzos = [];
+    if (files){
+      for (var i = 0; i < Math.min(files.length, 4); i++) lienzos.push(await aLienzo(files[i], 1568));
+      url = lienzos[0].toDataURL("image/jpeg", 0.6);
+      $("#escImg").src = url; $("#escTexto").textContent = "Identificando"; esc.hidden = false;
+      juegos = (await api("identificar", { imagenes: lienzos.map(function(c){ return b64(c); }) })).juegos || [];
+    } else {
+      $("#escImg").removeAttribute("src"); $("#escTexto").textContent = "Buscando"; esc.hidden = false;
+      juegos = (await api("interpretar", { texto: texto })).juegos || [];
+    }
+    esc.hidden = true;
+    if (!juegos.length){ tostada(files ? "No he reconocido ningún juego. Prueba con más luz y la carátula de frente." : "No he encontrado ese juego.", "ojo", 5000); }
+    juegos.forEach(function(g){
+      var idx = Math.max(1, Math.min(lienzos.length || 1, Math.round(num(g.imagen) || 1))) - 1;
+      crearBorrador(g, lienzos[idx] ? { recorte: recortar(lienzos[idx], g.caja), entera: recortar(lienzos[idx], null) } : null);
+    });
+    if (juegos.length) abrirHoja("h-revision");
+  } catch (e) { esc.hidden = true; tostada(msg(e), "mal", 6000); }
+  state.busy = false;
+}
+function alElegir(ev){ var f = Array.prototype.slice.call(ev.target.files || []); ev.target.value = ""; if (f.length) analizar(f, null); }
+$("#camInput").addEventListener("change", alElegir);
+$("#libInput").addEventListener("change", alElegir);
+$("#manualForm").addEventListener("submit", function(ev){ ev.preventDefault(); var q = str($("#manualText").value); if (q){ $("#manualText").value = ""; $("#manualText").blur(); analizar(null, q); } });
+
+/* ---------- revisión ---------- */
+function pintarRevision(){
+  var n = state.drafts.length, car = $("#carrusel");
+  var i = n ? Math.round(car.scrollLeft / Math.max(1, car.clientWidth)) + 1 : 0;
+  $("#revTitulo").textContent = n ? "Revisión · " + Math.min(i, n) + " de " + n + (n > 1 ? " · desliza" : "") : "Revisión";
+  actualizarPildora();
+}
+$("#carrusel").addEventListener("scroll", pintarRevision, { passive: true });
+
+function crearBorrador(g, fotos){
+  var n = ++state.seq, p = "d" + n + "-";
+  var generos = [], genTocado = false, ficha = null, usarOficial = true;
+  var labels = {};
+  function inp(id, attrs){ attrs.id = p + id; attrs.autocomplete = "off"; var e = h("input", attrs); e.addEventListener("input", function(){ e.dataset.t = "1"; if (labels[id]) labels[id].classList.remove("web","dud"); }); return e; }
+  function field(id, label, control){ var l = h("label",{for:p + id,text:label}); labels[id] = l; return h("div",{}, l, control); }
+  var plat = PLAT[str(g.plataforma)] ? str(g.plataforma) : "Otra", sealed = str(g.estado) === "Precintado";
+
+  var iT = inp("titulo",{type:"text",value:str(g.titulo)});
+  var sP = h("select",{id:p + "plat"}, PLATFORMS.map(function(x){ return h("option",{value:x,text:x,selected:x === plat}); }));
+  var sR = h("select",{id:p + "region"}, [h("option",{value:"",text:"Sin indicar"})].concat(REGIONS.map(function(x){ return h("option",{value:x,text:x,selected:x === str(g.region)}); })));
+  var rOk = h("input",{type:"radio",name:p + "estado",id:p + "ok",checked:sealed});
+  var rOp = h("input",{type:"radio",name:p + "estado",id:p + "op",checked:!sealed});
+  var iEd = inp("edicion",{type:"text",value:str(g.edicion)});
+  var iY = inp("anio",{type:"number",inputmode:"numeric"});
+  var iDev = inp("dev",{type:"text"}), iPub = inp("pub",{type:"text"});
+  var sagaList = h("datalist",{id:p + "sagas"}), seen = {};
+  state.rows.forEach(function(r){ if (r.saga && !seen[r.saga]){ seen[r.saga] = 1; sagaList.append(h("option",{value:r.saga})); } });
+  var iSaga = inp("saga",{type:"text",list:p + "sagas"});
+  var iMc = inp("mc",{type:"text",inputmode:"numeric",placeholder:"0-100"});
+  var iMu = inp("mu",{type:"text",inputmode:"decimal",placeholder:"0-10"});
+  var iIm = inp("imdb",{type:"text",inputmode:"decimal",placeholder:"0-10"});
+  var iNo = h("textarea",{id:p + "notas",rows:"2"});
+
+  var genBox = h("div",{class:"chips"});
+  function pintarGen(){
+    genBox.replaceChildren();
+    generos.forEach(function(x){ genBox.append(h("button",{class:"chip",type:"button","aria-label":"Quitar género " + x,onclick:function(){ generos = generos.filter(function(y){ return y !== x; }); genTocado = true; pintarGen(); }}, x, " ×")); });
+    var sel = h("select",{id:p + "gen","aria-label":"Añadir género"}, [h("option",{value:"",text:"+ género"})].concat(GENRES.filter(function(x){ return generos.indexOf(x) < 0; }).map(function(x){ return h("option",{value:x,text:x}); })));
+    sel.addEventListener("change", function(){ if (sel.value){ generos.push(sel.value); genTocado = true; pintarGen(); } });
+    genBox.append(sel);
+  }
+  pintarGen();
+
+  var coverBox = h("div",{}), bOf = h("button",{class:"ap-boton is-chico",type:"button",text:"Oficial"}), bFo = h("button",{class:"ap-boton is-chico",type:"button",text:"Mi foto"});
+  function portada(){
+    if (usarOficial && ficha && ficha.caratula) return { tipo: "url", valor: ficha.caratula, src: ficha.caratula };
+    if (fotos) return { tipo: "b64", valor: fotos.recorte.split(",")[1], src: fotos.recorte };
+    return null;
+  }
+  function pintarPortada(){
+    var pt = portada(), hayOf = !!(ficha && ficha.caratula);
+    coverBox.replaceChildren(coverEl(pt ? pt.src : "", str(iT.value) || "Sin título", sP.value, rOk.checked ? "Precintado" : "Desprecintado"));
+    bOf.hidden = !(hayOf && fotos); bFo.hidden = !(hayOf && fotos);
+    bOf.classList.toggle("is-principal", usarOficial); bFo.classList.toggle("is-principal", !usarOficial);
+    lPort.textContent = pt ? (pt.tipo === "url" ? "Carátula de Wikipedia" : "Recorte de tu foto") : "Sin imagen";
+  }
+  var lPort = h("span",{class:"ap-dato"});
+  bOf.addEventListener("click", function(){ usarOficial = true; pintarPortada(); });
+  bFo.addEventListener("click", function(){ usarOficial = false; pintarPortada(); });
+
+  var dup = h("div",{});
+  function refrescar(){
+    dup.replaceChildren();
+    var d = duplicados(iT.value);
+    if (d.length){
+      var same = d.filter(function(r){ return r.plataforma === sP.value; });
+      dup.append(panel("alerta", same.length ? "Ya lo tienes" : "Título parecido", String(d.length),
+        h("p",{text:d.slice(0, 4).map(function(r){ return r.titulo + " (" + (r.plataforma || "sin plataforma") + ", " + (r.estado || "").toLowerCase() + ")"; }).join("; ") + "."})));
+    }
+    pintarPortada();
+  }
+  iT.addEventListener("input", refrescar); sP.addEventListener("change", refrescar);
+  rOk.addEventListener("change", pintarPortada); rOp.addEventListener("change", pintarPortada);
+
+  var linea = h("p",{class:"linea",role:"status"}), fuentes = h("div",{class:"chips"});
+  var leyenda = h("p",{class:"ap-dato leyenda",hidden:true}, h("b",{class:"w",text:"■"}), " leído de la web   ", h("b",{class:"d",text:"▲"}), " de memoria, sin confirmar");
+  var bRe = h("button",{class:"ap-boton is-chico is-tenue",type:"button",text:"Buscar datos otra vez"});
+  var bSave = h("button",{class:"ap-boton is-principal",type:"button",text:"Guardar"});
+  var bDrop = h("button",{class:"ap-boton",type:"button",text:"Descartar"});
+  var conf = str(g.confianza), ec = str(g.estado_confianza);
+
+  var el = h("div",{class:"pagina"},
+    h("div",{class:"ap-bloque"},
+      dup,
+      h("div",{class:"prev"}, coverBox, h("div",{class:"op"}, field("titulo","Título",iT), h("div",{class:"chips"}, bOf, bFo), lPort, conf ? h("span",{class:"ap-dato",text:"IDENTIFICACIÓN " + conf.toUpperCase()}) : null)),
+      h("div",{class:"row2"}, field("plat","Plataforma",sP), field("region","Región",sR)),
+      h("div",{}, h("span",{class:"lab",text:"Estado"}),
+        h("div",{class:"seg"}, rOk, h("label",{for:p + "ok",class:"s-ok",text:"PRECINTADO"}), rOp, h("label",{for:p + "op",text:"DESPRECINTADO"})),
+        fotos ? h("p",{class:"tenue",style:"font-size:13px;line-height:18px;margin-top:6px",text:(ec ? "Seguridad " + ec + ". " : "") + str(g.estado_motivo)}) : null)),
+    h("div",{class:"ap-bloque"},
+      linea, fuentes, leyenda,
+      h("div",{class:"row2"}, field("saga","Saga",h("div",{}, iSaga, sagaList)), field("anio","Año",iY)),
+      h("div",{}, (labels.generos = h("span",{class:"lab",text:"Géneros"})), genBox),
+      h("div",{class:"row2"}, field("dev","Desarrollador",iDev), field("pub","Editor",iPub)),
+      field("edicion","Edición",iEd),
+      h("div",{}, h("span",{class:"lab",text:"Notas de Metacritic e IMDb"}), h("div",{class:"row3"}, field("mc","Prensa",iMc), field("mu","Usuarios",iMu), field("imdb","IMDb",iIm))),
+      bRe),
+    h("div",{class:"ap-bloque"}, field("notas","Notas",iNo)),
+    h("div",{class:"pie"}, bSave, bDrop));
+
+  var MAPA = { anio:"anio", desarrollador:"dev", editor:"pub", saga:"saga", metacritic_prensa:"mc", metacritic_usuarios:"mu", imdb:"imdb", generos:"generos" };
+  function poner(elm, v, forzar){ if (v == null || v === ""){ if (forzar) elm.value = ""; return; } if (forzar || !elm.dataset.t){ elm.value = v; delete elm.dataset.t; } }
+  function rellenar(f, forzar){
+    ficha = f;
+    poner(iY, f.anio == null ? "" : String(Math.round(f.anio)), forzar);
+    poner(iDev, str(f.desarrollador), forzar); poner(iPub, str(f.editor), forzar); poner(iSaga, str(f.saga), forzar);
+    poner(iMc, fmt(num(f.mcPrensa)), forzar); poner(iMu, fmt(num(f.mcUsuarios)), forzar); poner(iIm, fmt(num(f.imdb)), forzar);
+    if (forzar || !genTocado){ generos = (f.generos || []).filter(function(x){ return GENRES.indexOf(x) >= 0; }); genTocado = false; pintarGen(); }
+    var dud = f.dudosos || [];
+    Object.keys(MAPA).forEach(function(k){
+      var l = labels[MAPA[k]], campo = { mc: iMc, mu: iMu, imdb: iIm, anio: iY, dev: iDev, pub: iPub, saga: iSaga }[MAPA[k]];
+      if (!l) return;
+      var es = dud.indexOf(k) >= 0;
+      l.classList.toggle("dud", es);
+      l.classList.toggle("web", !es && !!(campo && campo.value) && (f.fuentes || []).length > 0 && k !== "generos" && k !== "saga");
+    });
+    fuentes.replaceChildren();
+    ["Wikipedia","Wikidata","Metacritic","IMDb"].forEach(function(s){ var on = (f.fuentes || []).indexOf(s) >= 0; fuentes.append(h("span",{class:"chip " + (on ? "on" : "no"),text:(on ? "■ " : "□ ") + s})); });
+    leyenda.hidden = false;
+    linea.className = "linea"; linea.textContent = str(f.nota) || ((f.fuentes || []).length ? "Datos leídos ahora de la web. Lo marcado «sin confirmar» es de memoria." : "No he encontrado este juego en la web: todo es de memoria.");
+    bRe.disabled = false; pintarPortada();
+  }
+  async function buscar(forzar){
+    linea.className = "linea dots"; linea.textContent = "Consultando Wikipedia y Metacritic"; bRe.disabled = true;
+    try { var r = await api("datos", { titulo: str(iT.value), tituloInternacional: forzar ? "" : str(g.titulo_internacional), plataforma: sP.value }); rellenar(r.ficha, forzar); }
+    catch (e) { linea.className = "linea"; linea.textContent = msg(e); bRe.disabled = false; }
+  }
+  bRe.addEventListener("click", function(){ buscar(true); });
+
+  var borrador = { el: el };
+  function quitar(){
+    state.drafts = state.drafts.filter(function(d){ return d !== borrador; });
+    el.remove(); pintarRevision();
+    if (!state.drafts.length && abierta === "h-revision") cerrarHoja();
+  }
+  bDrop.addEventListener("click", quitar);
+  bSave.addEventListener("click", async function(){
+    var title = str(iT.value);
+    if (!title){ tostada("Escribe el título.", "ojo"); iT.focus(); return; }
+    var pt = portada();
+    var juego = { titulo: title, plataforma: sP.value, estado: rOk.checked ? "Precintado" : "Desprecintado", region: sR.value, edicion: str(iEd.value), anio: num(iY.value),
+      desarrollador: str(iDev.value), editor: str(iPub.value), generos: generos, saga: str(iSaga.value),
+      mcPrensa: num(iMc.value), mcUsuarios: num(iMu.value), imdb: num(iIm.value),
+      wikipedia: ficha ? ficha.wikipedia : "", metacritic: ficha ? ficha.metacritic : "", imdbUrl: ficha ? ficha.imdbUrl : "", notas: str(iNo.value) };
+    bSave.disabled = true; bDrop.disabled = true; bSave.textContent = "Guardando…";
+    try {
+      var r = await api("guardar", { juego: juego, portada: pt ? { tipo: pt.tipo, valor: pt.valor } : null });
+      state.rows.push(r.juego); state.nuevo = r.juego.id; guardarLocal("ludo.rows", state.rows);
+      quitar(); pintarColeccion();
+      tostada("Guardado: " + r.juego.titulo + ".");
+      (r.avisos || []).forEach(function(a){ tostada(a, "ojo", 6000); });
+    } catch (e) { bSave.disabled = false; bDrop.disabled = false; bSave.textContent = "Guardar"; tostada(msg(e), "mal", 6000); }
+  });
+
+  state.drafts.push(borrador);
+  $("#carrusel").append(el);
+  refrescar(); pintarRevision();
+  buscar(false);
+}
+
+/* ---------- ajustes ---------- */
+function pintarAjustes(){
+  $("#cfgUrl").value = state.cfg ? state.cfg.url : ""; $("#cfgToken").value = state.cfg ? state.cfg.token : "";
+  $("#cfgEstado").textContent = state.cfg ? (state.online ? "CONECTADO" : "SIN RESPUESTA") : "SIN CONECTAR";
+  var chips = $("#cfgChips"); chips.replaceChildren();
+  if (state.srv) [["Claude", state.srv.claude],["Notion", state.srv.notion],["Nota IMDb", state.srv.imdb]].forEach(function(x){ chips.append(h("span",{class:"chip " + (x[1] ? "on" : "no"),text:(x[1] ? "■ " : "□ ") + x[0]})); });
+  [["#lnkHoja", state.srv && state.srv.hoja],["#lnkNotion", state.srv && state.srv.notionUrl]].forEach(function(x){ var a = $(x[0]), u = httpsUrl(x[1]); a.hidden = !u; if (u) a.href = u; });
+  var pend = state.rows.filter(function(r){ return !r.notion; }).length;
+  $("#syncFicha").hidden = !(state.cfg && state.srv && state.srv.notion);
+  $("#syncValor").textContent = pend ? pend + " PENDIENTES" : "AL DÍA";
+  $("#syncTexto").textContent = pend ? (pend === 1 ? "Un juego de la hoja no tiene ficha en Notion." : pend + " juegos de la hoja no tienen ficha en Notion.") : "Todos los juegos de la hoja tienen ficha en Notion.";
+  $("#syncBtn").hidden = !pend;
+  $("#version").textContent = "LUDOTECA " + VERSION + " · " + state.rows.length + " JUEGOS";
+}
+async function conectar(silencio){
+  try { state.srv = await api("estado"); state.online = true; if (!silencio) tostada("Conectado."); }
+  catch (e) { state.srv = null; state.online = false; if (!silencio) tostada(msg(e), "mal", 6000); }
+  pintarAjustes(); pintarColeccion();
+  return state.online;
+}
+$("#cfgForm").addEventListener("submit", async function(ev){
+  ev.preventDefault();
+  var url = str($("#cfgUrl").value), token = $("#cfgToken").value;
+  if (!/^https:\/\/script\.google\.com\/|^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url)){ tostada("La dirección debe ser la de tu aplicación web de Apps Script.", "ojo", 5000); return; }
+  state.cfg = { url: url, token: token };
+  if (await conectar(false)){ guardarLocal("ludo.cfg", state.cfg); await cargar(); verVista("coleccion"); }
+});
+$("#syncBtn").addEventListener("click", async function(){
+  var b = $("#syncBtn"); b.disabled = true;
+  try {
+    var r;
+    do { b.textContent = "Sincronizando…"; r = await api("sincronizar"); } while (r.quedan > 0 && r.hechos > 0);
+    tostada("Notion al día."); await cargar();
+  } catch (e) { tostada(msg(e), "mal", 6000); }
+  b.disabled = false; b.textContent = "Pasar pendientes a Notion"; pintarAjustes();
+});
+
+/* ---------- arranque ---------- */
+state.cfg = leerLocal("ludo.cfg");
+var copia = leerLocal("ludo.rows");
+if (state.cfg && Array.isArray(copia)){ state.rows = copia; state.loaded = true; }
+verVista(state.cfg ? "coleccion" : "ajustes");
+pintarColeccion();
+if (state.cfg){ conectar(true); cargar(); }
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function(){});
+</script>
+</body>
+</html>
